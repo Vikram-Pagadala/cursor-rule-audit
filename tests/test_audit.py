@@ -184,6 +184,36 @@ class AuditTests(unittest.TestCase):
         self.assertIsNone(report.rules[0].matched_files)
         self.assertIn("COVERAGE_LIMIT", {f.code for f in report.findings})
 
+    def test_documented_supported_globs(self):
+        examples = [
+            ("src/*.py", ["src/a.py"], ["src/nested/a.py"]),
+            ("src/**/test?.py", ["src/test1.py", "src/unit/test2.py"], ["src/test10.py"]),
+            ("**/*.md", ["README.md", "docs/guide.md"], ["README.MD"]),
+            ("docs/v1.0+guide.md", ["docs/v1.0+guide.md"], ["docs/v1X0guide.md"]),
+            ("assets/hello world.txt", ["assets/hello world.txt"], ["assets/hello-world.txt"]),
+        ]
+        for pattern, matches, misses in examples:
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(tool.valid_pattern(pattern))
+                for path in matches:
+                    with self.subTest(path=path):
+                        self.assertTrue(tool.glob_matches(pattern, path))
+                for path in misses:
+                    with self.subTest(path=path):
+                        self.assertFalse(tool.glob_matches(pattern, path))
+
+    def test_documented_unsupported_globs(self):
+        examples = [
+            ("../outside.py", "path segments"),
+            (r"src\*.py", "backslash separator"),
+            ("src/[ab].py", "bracket"),
+            ("src/**.py", "complete path segment"),
+            ("!src/*.py", "positive, workspace-relative"),
+        ]
+        for pattern, reason in examples:
+            with self.subTest(pattern=pattern):
+                self.assertIn(reason, tool.valid_pattern(pattern))
+
     def test_segment_matching(self):
         examples = [
             ("*.py", "a.py", True), ("*.py", "src/a.py", False),
