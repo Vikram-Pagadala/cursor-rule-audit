@@ -73,6 +73,25 @@ The parser supports single-line plain scalars and single-quoted or JSON-compatib
 
 The inventory skips common generated and metadata directories including `.git`, `.cursor`, `node_modules`, `.venv`, `venv`, `dist`, and `build`. It skips symlinks and nonregular files, but does not interpret Git ignore patterns. A rule may have at most 128 patterns, and each scan has a 500,000 pattern-to-path comparison budget; reports mark incomplete coverage. Unmatched findings are not emitted when an inventory scan hits its entry budget. Root directory is selected explicitly; no user/home, team, inherited-parent, plugin or account-synced rules are sought. File editing during a scan is not supported.
 
+### Glob examples
+
+These examples apply to this auditor's supported subset, not to every glob engine.
+Patterns are checked before matching; unsupported patterns produce an
+`UNSUPPORTED_GLOB` finding rather than being evaluated.
+
+| Pattern | Supported? | Example behavior |
+| --- | --- | --- |
+| `src/*.py` | Yes | Matches `src/a.py`, but not `src/nested/a.py`. |
+| `src/**/test?.py` | Yes | Matches `src/test1.py` and `src/unit/test2.py`, but not `src/test10.py`. |
+| `**/*.md` | Yes | Matches `README.md` and `docs/guide.md`, but not `README.MD` (case-sensitive). |
+| `docs/v1.0+guide.md` | Yes | Matches that exact path, but not `docs/v1X0guide.md`; dots and plus signs are literal. |
+| `assets/hello world.txt` | Yes | Matches that space-containing path, but not `assets/hello-world.txt`. |
+| `../outside.py` | No | Parent-directory segments are rejected. |
+| `src\*.py` | No | Use forward slashes instead of backslashes. |
+| `src/[ab].py` | No | Bracket classes are outside the supported subset. |
+| `src/**.py` | No | Recursive `**` must occupy an entire path segment. |
+| `!src/*.py` | No | Negated patterns are not supported. |
+
 ### Format references and status
 
 - [Cursor Rules documentation](https://cursor.com/docs/context/rules) (at the Dec 28, 2026 review, this URL redirected to the current [Grok Build Rules documentation](https://docs.grok.com/build/agents-window/rules), which documents compatibility with `.cursor/rules` and the three metadata fields).
