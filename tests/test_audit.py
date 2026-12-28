@@ -142,6 +142,31 @@ class AuditTests(unittest.TestCase):
             self.assertNotIn(str(self.root), result.stdout)
             self.assertEqual(json.loads(result.stdout)["summary"]["warnings"], 1)
 
+    def test_summary_by_code_aggregates_sorted_codes(self):
+        self.rule("a.mdc", "missing metadata")
+        self.rule("b.mdc", "also missing metadata")
+        self.rule("c.mdc", "---\nglobs: nothing\n---\nRule")
+        args = [sys.executable, str(Path(tool.__file__)), str(self.root)]
+        normal = subprocess.run(args, capture_output=True, text=True)
+        summary = subprocess.run(args + ["--summary-by-code"], capture_output=True, text=True)
+        self.assertEqual(normal.returncode, 1)
+        self.assertEqual(summary.returncode, normal.returncode)
+        self.assertEqual(summary.stdout, normal.stdout + "Findings by code:\n"
+                         "MISSING_FRONTMATTER: 2\nUNMATCHED_GLOB: 1\n")
+
+    def test_summary_by_code_zero_and_json_unchanged(self):
+        self.rule("a.mdc", "---\nalwaysApply: false\n---\nManual")
+        args = [sys.executable, str(Path(tool.__file__)), str(self.root)]
+        normal = subprocess.run(args, capture_output=True, text=True)
+        summary = subprocess.run(args + ["--summary-by-code"], capture_output=True, text=True)
+        self.assertEqual(summary.returncode, 0, summary.stderr)
+        self.assertEqual(summary.stdout, normal.stdout + "Findings by code:\nNone\n")
+        json_args = args + ["--format", "json"]
+        before = subprocess.run(json_args, capture_output=True, text=True)
+        after = subprocess.run(json_args + ["--summary-by-code"], capture_output=True, text=True)
+        self.assertEqual(after.returncode, before.returncode)
+        self.assertEqual(after.stdout, before.stdout)
+
     def test_cli_errors(self):
         self.rule("bad.mdc", "bad")
         with contextlib.redirect_stdout(io.StringIO()):

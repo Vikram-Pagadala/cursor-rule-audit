@@ -44,6 +44,8 @@ Exit codes:
 | 1 | Findings include an error, or any warning under `--strict` |
 | 2 | Invalid command-line arguments or workspace |
 
+Append `--summary-by-code` to text output to show each error/warning code and its count, sorted by code (or `None` if there are no findings). The flag leaves JSON output and exit codes unchanged.
+
 Use strict mode in CI when all findings must be reviewed. The default mode allows adopting the tool while working through existing warnings. There is no automatic rewrite.
 
 ## What the audit checks

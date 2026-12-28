@@ -332,6 +332,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workspace", type=Path, help="Explicit local workspace to audit")
     parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("--summary-by-code", action="store_true",
+                        help="Append counts by finding code to text output (ignored for JSON)")
     parser.add_argument("--strict", action="store_true", help="Fail on warnings as well as errors")
     args = parser.parse_args(argv)
     try:
@@ -349,6 +351,13 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"{finding.severity.upper()} {finding.code} {finding.path!r}:{finding.line} {finding.message}")
         counts = data["summary"]
         print(f"{counts['rules']} rules | {counts['errors']} errors | {counts['warnings']} warnings")
+        if args.summary_by_code:
+            print("Findings by code:")
+            by_code = Counter(finding.code for finding in report.findings)
+            for code, count in sorted(by_code.items()):
+                print(f"{code}: {count}")
+            if not by_code:
+                print("None")
     return int(bool(data["summary"]["errors"] or (args.strict and data["summary"]["warnings"])))
 
 
